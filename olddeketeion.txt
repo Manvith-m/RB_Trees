@@ -1,0 +1,166 @@
+
+    else{ // Node to be deleted is black
+
+        if(Dnode->right != NULL && (Dnode->right)->colour == RED ) // Successor is black and has a red child
+        {
+            if(Dnode == (Dnode->parent)->left)
+                (Dnode->parent)->left = Dnode->right;
+            else
+                (Dnode->parent)->right = Dnode->right; // update parents child
+            (Dnode->right)->parent = (Dnode->parent); // update trgt node's child's parent
+            (Dnode->right)->colour = BLACK; // update trgt node's child's colour to black
+            // remove target node
+            free(Dnode);
+            return SUCCESS;
+        }
+        // else the successor can have a black right child or a NULL node, where both result in a DB scenario
+        do
+        {
+            
+            if(Dnode == (Dnode->parent)->right) // Dnode is right child 
+            {
+                Tree_t *Sibling = (Dnode->parent)->left;
+                Tree_t *Parent = (Dnode->parent);
+                // case where the sibling is black and has black children
+                if(Sibling->colour == BLACK && (((Sibling->left == NULL) || ((Sibling->left)->colour == BLACK)) && ((Sibling->right == NULL) || ((Sibling->right)->colour == BLACK))))
+                {
+                    if(Parent->colour == RED) // the parent of the DB is red, 
+                    {
+                        // swap colors of sibling and parent
+                        Parent->colour = BLACK; 
+                        Sibling->colour = RED;
+                        // free the Dnode and return
+                        Parent->right = NULL;
+                        free(Dnode);
+                        DB_Flag = 0;
+                    }
+                    else{ // DB's parent is black and hence will result in a black node
+                        // we change the color of the sibling and then we move the DB upward
+                        Sibling->colour = RED;
+                        DB_Flag = 1;
+                        if(Dnode == trgt_Node) // we delete the target node
+                        {
+                            Parent->right = NULL;
+                            free(Dnode);
+                        }
+                        Dnode = Parent; // we move the target node up and exit when we hit root node
+                    }
+                } 
+
+                if( Sibling->colour == RED && (((Sibling->left == NULL) || ((Sibling->left)->colour == BLACK)) && ((Sibling->right == NULL) || ((Sibling->right)->colour == BLACK))))
+                {
+                    printf("*\n");
+                    DB_Flag = 1;
+                    Sibling->colour = Parent->colour;
+                    Parent->colour = RED;
+                    
+                    if(Parent->parent == NULL)
+                        H_RotateRight(root);
+                    else
+                        H_RotateRight(&Parent);
+
+                    RB_display_2D(*root, 0);
+                    Sibling = Parent->left;
+                    printf("#%d #%d\n",Parent->data, (*root)->data);
+                    printf("##%d %d %d\n", (Sibling->left)->data, Sibling->data, Parent->data);
+                }
+                
+                if(Sibling->colour == BLACK && (((Sibling->left == NULL) || ((Sibling->left)->colour == BLACK)) && ((Sibling->right != NULL) && (Sibling->right)->colour == RED)))
+                {
+                    // swap sibling's colour with its red child
+                    (Sibling->right)->colour = Sibling->colour;
+                    Sibling->colour = RED;
+                    DB_Flag = 1;
+                    // Rotate Away from Red Node
+                    H_RotateLeft(&Sibling);
+                }
+
+                if(Sibling->colour == BLACK &&((((Sibling->left != NULL) && (Sibling->left)->colour == RED)) && ((Sibling->right != NULL) || ((Sibling->right)->colour == RED))))
+                {
+                    printf("** \n");
+                    // Sibling and Parent Colours
+                    // swapping colors
+                    Sibling->colour = Parent->colour;
+                    Parent->colour = BLACK;
+                    // Rotate Towards the DB node
+                   
+                    H_RotateRight(&Parent);
+                    // make DB flag to 0
+                    free(Dnode);
+                    DB_Flag = 0;
+                    // make Sibling's far red child black
+                    (Sibling->left)->colour = BLACK;
+                    
+                }
+            }
+            else // Dnode is the left child
+            {
+                Tree_t *Sibling = (Dnode->parent)->right;
+                Tree_t *Parent = (Dnode->parent);
+                // case where the sibling is black and has black children
+                if(Sibling->colour == BLACK && (((Sibling->left == NULL) || ((Sibling->left)->colour == BLACK)) && ((Sibling->right == NULL) || ((Sibling->right)->colour == BLACK))))
+                {
+                    if(Parent->colour == RED)
+                    {
+                        // swap colors of sibling and parent
+                        Parent->colour = BLACK;
+                        Sibling->colour = RED;
+                        // free the Dnode and return
+                        Parent->left = NULL;
+                        free(Dnode);
+                        DB_Flag = 0;
+                    }
+                    else{
+                        Sibling->colour = RED;
+                        DB_Flag = 1;
+                        if(Dnode == trgt_Node)
+                        {
+                            Parent->left = NULL;
+                            free(Dnode);
+                        }
+                        Dnode = Parent; // we move the target node up and exit when we hit root node
+                    }
+                }
+                
+                if( Sibling->colour == RED && (((Sibling->left == NULL) || ((Sibling->left)->colour == BLACK)) && ((Sibling->right == NULL) || ((Sibling->right)->colour == BLACK))))
+                {
+                    DB_Flag = 1;
+                    Sibling->colour = Parent->colour;
+                    Parent->colour = RED;
+                    H_RotateLeft(&Parent);
+                }
+
+                if(Sibling->colour == BLACK && ((((Sibling->left)->colour == RED)) && ((Sibling->right == NULL) || ((Sibling->right)->colour == BLACK))))
+                {
+                    // sibling colour is black
+                    // near child ( sibling->left is red) && far child is red
+                    DB_Flag = 1;
+                    // swap sibling's colour with siblings red child
+                    (Sibling->left)->colour = Sibling->colour;
+                    Sibling->colour = RED;
+                    // Rotate Sibling Away from DB 
+                    H_RotateRight(&Sibling);
+                }
+
+                if(Sibling->colour == BLACK && (((Sibling->left == NULL) || ((Sibling->left)->colour == BLACK)) && (((Sibling->right)->colour == RED))))
+                {
+                    // this case has sibling's child colours opposite to that in the previous case
+                    // swap the colours of DB's parent with DB's Sibling
+                    Sibling->colour = Parent->colour;
+                    Parent->colour = BLACK;                  
+                    // Rotate at the parent node towards the Dnode
+                    H_RotateLeft(&Parent);
+                    //make DB flag = 0;
+                    free(Dnode);
+                    DB_Flag = 0;
+                    // make far red child of the Sibling to black
+                    (Sibling->left)->colour = BLACK;
+                }
+            }            
+        } while(Dnode != *root && DB_Flag == 1);
+        
+        printf("hi \n");
+        
+        (*root)->colour = BLACK;
+        DB_Flag = 0;
+    }
